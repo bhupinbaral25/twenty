@@ -19,6 +19,7 @@ import {
 import { createStandardRelationFieldFlatMetadata } from 'src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/create-standard-relation-field-flat-metadata.util';
 import { getTsVectorColumnExpressionFromFields } from 'src/engine/workspace-manager/utils/get-ts-vector-column-expression.util';
 import { SEARCH_FIELDS_BY_STANDARD_OBJECT_NAME } from 'src/engine/workspace-manager/twenty-standard-application/constants/search-fields-by-standard-object-name.constant';
+import { LeadStage } from 'src/modules/crm-leads/common/enums/lead-stage.enum';
 
 export const buildPersonStandardFlatFieldMetadatas = ({
   now,
@@ -549,5 +550,79 @@ export const buildPersonStandardFlatFieldMetadatas = ({
     dependencyFlatEntityMaps,
     twentyStandardApplicationId,
     now,
+  }),
+  leadStage: createStandardFieldFlatMetadata({
+    objectName, workspaceId,
+    context: {
+      fieldName: 'leadStage', type: FieldMetadataType.SELECT,
+      label: i18nLabel(msg`Lead Stage`), description: i18nLabel(msg`Current stage in the lead pipeline`),
+      icon: 'IconProgress', isNullable: true,
+      options: [
+        { id: 'c263f5f0-d14f-46fa-a046-da791f19657b', value: LeadStage.NEW, label: i18nLabel(msg`New`), position: 0, color: 'blue' },
+        { id: '0a02233c-97bb-4693-a8be-024338d0f9cb', value: LeadStage.CONTACTED, label: i18nLabel(msg`Contacted`), position: 1, color: 'sky' },
+        { id: '501fea25-14e3-44fa-b05b-b7de2912750c', value: LeadStage.QUALIFIED, label: i18nLabel(msg`Qualified`), position: 2, color: 'green' },
+        { id: '6217443a-20a4-4108-a1e6-eb090d3979bc', value: LeadStage.CONVERTED, label: i18nLabel(msg`Converted`), position: 3, color: 'purple' },
+        { id: '1b62c17a-a0b7-47fa-8289-9cc00f6a034d', value: LeadStage.LOST, label: i18nLabel(msg`Lost`), position: 4, color: 'red' },
+      ],
+    },
+    standardObjectMetadataRelatedEntityIds, dependencyFlatEntityMaps, twentyStandardApplicationId, now,
+  }),
+  leadScore: createStandardFieldFlatMetadata({ objectName, workspaceId, context: { fieldName: 'leadScore', type: FieldMetadataType.NUMBER, label: i18nLabel(msg`Lead Score`), description: i18nLabel(msg`Numeric quality score`), icon: 'IconStar', isNullable: true }, standardObjectMetadataRelatedEntityIds, dependencyFlatEntityMaps, twentyStandardApplicationId, now }),
+  metaLeadId: createStandardFieldFlatMetadata({ objectName, workspaceId, context: { fieldName: 'metaLeadId', type: FieldMetadataType.TEXT, label: i18nLabel(msg`Meta Lead ID`), description: i18nLabel(msg`Facebook Lead Ads lead ID`), icon: 'IconBrandMeta', isNullable: true }, standardObjectMetadataRelatedEntityIds, dependencyFlatEntityMaps, twentyStandardApplicationId, now }),
+  lastContactedAt: createStandardFieldFlatMetadata({ objectName, workspaceId, context: { fieldName: 'lastContactedAt', type: FieldMetadataType.DATE_TIME, label: i18nLabel(msg`Last Contacted`), description: i18nLabel(msg`Most recent contact date`), icon: 'IconPhone', isNullable: true, settings: { displayFormat: 'RELATIVE' } }, standardObjectMetadataRelatedEntityIds, dependencyFlatEntityMaps, twentyStandardApplicationId, now }),
+  leadSource: createStandardRelationFieldFlatMetadata({
+    objectName, workspaceId,
+    context: {
+      type: FieldMetadataType.RELATION, morphId: null,
+      fieldName: 'leadSource', label: i18nLabel(msg`Lead Source`), description: i18nLabel(msg`Where the lead originated`),
+      icon: 'IconSourceCode', isNullable: true, isUIEditable: false,
+      targetObjectName: 'leadSource', targetFieldName: 'persons',
+      settings: { relationType: RelationType.MANY_TO_ONE, onDelete: RelationOnDeleteAction.SET_NULL, joinColumnName: 'leadSourceId' },
+    },
+    standardObjectMetadataRelatedEntityIds, dependencyFlatEntityMaps, twentyStandardApplicationId, now,
+  }),
+  assignedTo: createStandardRelationFieldFlatMetadata({
+    objectName, workspaceId,
+    context: {
+      type: FieldMetadataType.RELATION, morphId: null,
+      fieldName: 'assignedTo', label: i18nLabel(msg`Assigned To`), description: i18nLabel(msg`Staff member handling this lead`),
+      icon: 'IconUserCircle', isNullable: true, isUIEditable: false,
+      targetObjectName: 'workspaceMember', targetFieldName: 'assignedLeads',
+      settings: { relationType: RelationType.MANY_TO_ONE, onDelete: RelationOnDeleteAction.SET_NULL, joinColumnName: 'assignedToId' },
+    },
+    standardObjectMetadataRelatedEntityIds, dependencyFlatEntityMaps, twentyStandardApplicationId, now,
+  }),
+  importBatch: createStandardRelationFieldFlatMetadata({
+    objectName, workspaceId,
+    context: {
+      type: FieldMetadataType.RELATION, morphId: null,
+      fieldName: 'importBatch', label: i18nLabel(msg`Import Batch`), description: i18nLabel(msg`Batch that created this person`),
+      icon: 'IconFileImport', isNullable: true, isUIEditable: false,
+      targetObjectName: 'importBatch', targetFieldName: 'persons',
+      settings: { relationType: RelationType.MANY_TO_ONE, onDelete: RelationOnDeleteAction.SET_NULL, joinColumnName: 'importBatchId' },
+    },
+    standardObjectMetadataRelatedEntityIds, dependencyFlatEntityMaps, twentyStandardApplicationId, now,
+  }),
+  callLogs: createStandardRelationFieldFlatMetadata({
+    objectName, workspaceId,
+    context: {
+      type: FieldMetadataType.RELATION, morphId: null,
+      fieldName: 'callLogs', label: i18nLabel(msg`Call Logs`), description: i18nLabel(msg`All calls with this person`),
+      icon: 'IconPhone', isNullable: true,
+      targetObjectName: 'callLog', targetFieldName: 'person',
+      settings: { relationType: RelationType.ONE_TO_MANY },
+    },
+    standardObjectMetadataRelatedEntityIds, dependencyFlatEntityMaps, twentyStandardApplicationId, now,
+  }),
+  leadStageHistories: createStandardRelationFieldFlatMetadata({
+    objectName, workspaceId,
+    context: {
+      type: FieldMetadataType.RELATION, morphId: null,
+      fieldName: 'leadStageHistories', label: i18nLabel(msg`Stage History`), description: i18nLabel(msg`Stage change audit trail`),
+      icon: 'IconHistory', isNullable: true,
+      targetObjectName: 'leadStageHistory', targetFieldName: 'person',
+      settings: { relationType: RelationType.ONE_TO_MANY },
+    },
+    standardObjectMetadataRelatedEntityIds, dependencyFlatEntityMaps, twentyStandardApplicationId, now,
   }),
 });

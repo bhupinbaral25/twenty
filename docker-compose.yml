@@ -1,0 +1,206 @@
+name: crm-leads
+
+services:
+  # ── Infrastructure ──────────────────────────────────────────────
+  db:
+    image: postgres:16
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: default
+      POSTGRES_USER: ${PG_DATABASE_USER:-twenty}
+      POSTGRES_PASSWORD: ${PG_DATABASE_PASSWORD:-twenty}
+    healthcheck:
+      test: pg_isready -U ${PG_DATABASE_USER:-twenty} -d default
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: always
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+    command: ["--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: always
+
+  whisper:
+    image: onerahmet/openai-whisper-asr-webservice:latest
+    environment:
+      ASR_MODEL: base
+    restart: always
+
+  # ── Twenty Core ─────────────────────────────────────────────────
+  twenty-server:
+    image: twentycrm/twenty:${TWENTY_TAG:-latest}
+    volumes:
+      - server-local-data:/app/packages/twenty-server/.local-storage
+    environment:
+      NODE_PORT: 3000
+      PG_DATABASE_URL: postgres://${PG_DATABASE_USER:-twenty}:${PG_DATABASE_PASSWORD:-twenty}@db:5432/default
+      SERVER_URL: ${SERVER_URL:-http://localhost}
+      REDIS_URL: redis://redis:6379
+      APP_SECRET: ${APP_SECRET:?APP_SECRET is required}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
+      FALLBACK_ENCRYPTION_KEY: ${FALLBACK_ENCRYPTION_KEY:-}
+      STORAGE_TYPE: ${STORAGE_TYPE:-local}
+      STORAGE_S3_REGION: ${STORAGE_S3_REGION:-}
+      STORAGE_S3_NAME: ${STORAGE_S3_NAME:-}
+      STORAGE_S3_ENDPOINT: ${STORAGE_S3_ENDPOINT:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: curl --fail http://localhost:3000/healthz
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: always
+
+  twenty-worker:
+    image: twentycrm/twenty:${TWENTY_TAG:-latest}
+    command: ["yarn", "worker:prod"]
+    volumes:
+      - server-local-data:/app/packages/twenty-server/.local-storage
+    environment:
+      PG_DATABASE_URL: postgres://${PG_DATABASE_USER:-twenty}:${PG_DATABASE_PASSWORD:-twenty}@db:5432/default
+      SERVER_URL: ${SERVER_URL:-http://localhost}
+      REDIS_URL: redis://redis:6379
+      APP_SECRET: ${APP_SECRET:?APP_SECRET is required}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
+      STORAGE_TYPE: ${STORAGE_TYPE:-local}
+      DISABLE_DB_MIGRATIONS: "true"
+      DISABLE_CRON_JOBS_REGISTRATION: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+      twenty-server:
+        condition: service_healthy
+    restart: always
+
+  # ── Our Microservices ────────────────────────────────────────────
+  twenty-meta-bridge:
+    build:
+      context: .
+      dockerfile: packages/twenty-meta-bridge/Dockerfile
+    environment:
+      PORT: 3001
+      REDIS_URL: redis://redis:6379
+      TWENTY_API_URL: http://twenty-server:3000
+      TWENTY_API_KEY: ${TWENTY_API_KEY:-}
+      META_APP_ID: ${META_APP_ID:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_VERIFY_TOKEN: ${META_VERIFY_TOKEN:-}
+      META_PAGE_ACCESS_TOKEN: ${META_PAGE_ACCESS_TOKEN:-}
+      META_AD_ACCOUNT_ID: ${META_AD_ACCOUNT_ID:-}
+    depends_on:
+      redis:
+        condition: service_healthy
+      twenty-server:
+        condition: service_healthy
+    healthcheck:
+      test: curl --fail http://localhost:3001/health || exit 0
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: always
+
+  twenty-recording:
+    build:
+      context: .
+      dockerfile: packages/twenty-recording/Dockerfile
+    volumes:
+      - recordings-data:/data/recordings
+    environment:
+      PORT: 3002
+      REDIS_URL: redis://redis:6379
+      TWENTY_API_URL: http://twenty-server:3000
+      TWENTY_API_KEY: ${TWENTY_API_KEY:-}
+      STORAGE_TYPE: ${RECORDING_STORAGE_TYPE:-local}
+      STORAGE_PATH: /data/recordings
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-crm-recordings}
+      WHISPER_MODE: ${WHISPER_MODE:-local}
+      WHISPER_LOCAL_URL: http://whisper:8080
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    depends_on:
+      redis:
+        condition: service_healthy
+      twenty-server:
+        condition: service_healthy
+    healthcheck:
+      test: curl --fail http://localhost:3002/health || exit 0
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: always
+
+  twenty-bulk-import:
+    build:
+      context: .
+      dockerfile: packages/twenty-bulk-import/Dockerfile
+    volumes:
+      - imports-tmp:/tmp/imports
+    environment:
+      PORT: 3003
+      REDIS_URL: redis://redis:6379
+      TWENTY_API_URL: http://twenty-server:3000
+      TWENTY_API_KEY: ${TWENTY_API_KEY:-}
+      TEMP_UPLOAD_PATH: /tmp/imports
+    depends_on:
+      redis:
+        condition: service_healthy
+      twenty-server:
+        condition: service_healthy
+    healthcheck:
+      test: curl --fail http://localhost:3003/health || exit 0
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: always
+
+  # ── Nginx Reverse Proxy ──────────────────────────────────────────
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - twenty-server
+      - twenty-meta-bridge
+      - twenty-recording
+      - twenty-bulk-import
+    restart: always
+
+volumes:
+  db-data:
+  server-local-data:
+  minio-data:
+  recordings-data:
+  imports-tmp:

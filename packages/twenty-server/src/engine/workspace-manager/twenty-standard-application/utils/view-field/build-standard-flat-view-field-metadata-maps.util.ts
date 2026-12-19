@@ -28,6 +28,10 @@ import { computeStandardWorkflowRunViewFields } from 'src/engine/workspace-manag
 import { computeStandardWorkflowVersionViewFields } from 'src/engine/workspace-manager/twenty-standard-application/utils/view-field/compute-standard-workflow-version-view-fields.util';
 import { computeStandardWorkflowViewFields } from 'src/engine/workspace-manager/twenty-standard-application/utils/view-field/compute-standard-workflow-view-fields.util';
 import { computeStandardWorkspaceMemberViewFields } from 'src/engine/workspace-manager/twenty-standard-application/utils/view-field/compute-standard-workspace-member-view-fields.util';
+import { computeStandardLeadSourceViewFields } from 'src/engine/workspace-manager/twenty-standard-application/utils/view-field/compute-standard-lead-source-view-fields.util';
+import { computeStandardCallLogViewFields } from 'src/engine/workspace-manager/twenty-standard-application/utils/view-field/compute-standard-call-log-view-fields.util';
+import { computeStandardCampaignViewFields } from 'src/engine/workspace-manager/twenty-standard-application/utils/view-field/compute-standard-campaign-view-fields.util';
+import { computeStandardImportBatchViewFields } from 'src/engine/workspace-manager/twenty-standard-application/utils/view-field/compute-standard-import-batch-view-fields.util';
 import { type CreateStandardViewFieldArgs } from 'src/engine/workspace-manager/twenty-standard-application/utils/view-field/create-standard-view-field-flat-metadata.util';
 
 type StandardViewFieldBuilder<P extends AllStandardObjectName> = (
@@ -63,6 +67,10 @@ const STANDARD_FLAT_VIEW_FIELD_METADATA_BUILDERS_BY_OBJECT_NAME = {
   workflowRun: computeStandardWorkflowRunViewFields,
   workflowVersion: computeStandardWorkflowVersionViewFields,
   workspaceMember: computeStandardWorkspaceMemberViewFields,
+  leadSource: computeStandardLeadSourceViewFields,
+  callLog: computeStandardCallLogViewFields,
+  campaign: computeStandardCampaignViewFields,
+  importBatch: computeStandardImportBatchViewFields,
 } as const satisfies {
   [P in AllStandardObjectName]?: StandardViewFieldBuilder<P>;
 };

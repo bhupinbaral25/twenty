@@ -49,6 +49,12 @@ export const SEARCH_FIELDS_BY_STANDARD_OBJECT_NAME = {
   workflowAutomatedTrigger: [{ name: 'id', type: FieldMetadataType.UUID }],
   workflowRun: [{ name: 'name', type: FieldMetadataType.TEXT }],
   workflowVersion: [{ name: 'name', type: FieldMetadataType.TEXT }],
+  leadSource: [{ name: 'name', type: FieldMetadataType.TEXT }],
+  callLog: [{ name: 'notes', type: FieldMetadataType.TEXT }],
+  leadStageHistory: [],
+  campaign: [{ name: 'name', type: FieldMetadataType.TEXT }],
+  campaignMetrics: [],
+  importBatch: [{ name: 'fileName', type: FieldMetadataType.TEXT }],
   workspaceMember: [
     { name: 'name', type: FieldMetadataType.FULL_NAME },
     { name: 'userEmail', type: FieldMetadataType.TEXT },

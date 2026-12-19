@@ -18,6 +18,12 @@ import { type NoteTargetWorkspaceEntity } from 'src/modules/note/standard-object
 import { type OpportunityWorkspaceEntity } from 'src/modules/opportunity/standard-objects/opportunity.workspace-entity';
 import { type TaskTargetWorkspaceEntity } from 'src/modules/task/standard-objects/task-target.workspace-entity';
 import { type TimelineActivityWorkspaceEntity } from 'src/modules/timeline/standard-objects/timeline-activity.workspace-entity';
+import { type LeadStage } from 'src/modules/crm-leads/common/enums/lead-stage.enum';
+import { type CallLogWorkspaceEntity } from 'src/modules/crm-leads/standard-objects/call-log.workspace-entity';
+import { type ImportBatchWorkspaceEntity } from 'src/modules/crm-leads/standard-objects/import-batch.workspace-entity';
+import { type LeadSourceWorkspaceEntity } from 'src/modules/crm-leads/standard-objects/lead-source.workspace-entity';
+import { type LeadStageHistoryWorkspaceEntity } from 'src/modules/crm-leads/standard-objects/lead-stage-history.workspace-entity';
+import { type WorkspaceMemberWorkspaceEntity } from 'src/modules/workspace-member/standard-objects/workspace-member.workspace-entity';
 
 export class PersonWorkspaceEntity extends BaseWorkspaceEntity {
   name: FullNameMetadata | null;
@@ -46,4 +52,16 @@ export class PersonWorkspaceEntity extends BaseWorkspaceEntity {
   timelineActivities: EntityRelation<TimelineActivityWorkspaceEntity[]>;
   listMemberships: EntityRelation<MessageListMemberWorkspaceEntity[]>;
   searchVector: string;
+  leadStage: LeadStage | null;
+  leadScore: number | null;
+  metaLeadId: string | null;
+  lastContactedAt: Date | null;
+  leadSource: EntityRelation<LeadSourceWorkspaceEntity> | null;
+  leadSourceId: string | null;
+  assignedTo: EntityRelation<WorkspaceMemberWorkspaceEntity> | null;
+  assignedToId: string | null;
+  importBatch: EntityRelation<ImportBatchWorkspaceEntity> | null;
+  importBatchId: string | null;
+  callLogs: EntityRelation<CallLogWorkspaceEntity[]>;
+  leadStageHistories: EntityRelation<LeadStageHistoryWorkspaceEntity[]>;
 }

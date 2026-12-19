@@ -5,6 +5,7 @@ import { ConnectedAccountModule } from 'src/modules/connected-account/connected-
 import { MessagingModule } from 'src/modules/messaging/messaging.module';
 import { OnboardingInviteSuggestionsModule } from 'src/modules/onboarding-invite-suggestions/onboarding-invite-suggestions.module';
 import { WorkflowModule } from 'src/modules/workflow/workflow.module';
+import { CrmLeadsModule } from 'src/modules/crm-leads/crm-leads.module';
 import { WorkspaceMemberModule } from 'src/modules/workspace-member/workspace-member.module';
 
 @Module({
@@ -15,6 +16,7 @@ import { WorkspaceMemberModule } from 'src/modules/workspace-member/workspace-me
     OnboardingInviteSuggestionsModule,
     WorkflowModule,
     WorkspaceMemberModule,
+    CrmLeadsModule,
   ],
   providers: [],
   exports: [],
